@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Negative Lyrics Finder</title>
+  <meta name="theme-color" content="#140d08" />
+  <style>
+    :root {
+      --bg-0: #0c0806;
+      --bg-1: #160e09;
+      --bg-2: #24160e;
+      --panel: rgba(28, 18, 12, 0.88);
+      --panel-2: rgba(38, 25, 17, 0.94);
+      --border: rgba(255, 214, 170, 0.14);
+      --text: #f7efe8;
+      --muted: #b7a292;
+      --accent: #ff9e2c;
+      --accent-2: #ff4d5a;
+      --cyan: #24c6ff;
+      --cobalt: #2962ff;
+      --ok: #36d399;
+      --warn: #fbbf24;
+      --bad: #f87171;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(255, 158, 44, 0.24), transparent 48%),
+        radial-gradient(circle at 18% 85%, rgba(41, 98, 255, 0.16), transparent 45%),
+        linear-gradient(180deg, #1b100a 0%, #0d0806 58%, #070504 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 28px;
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 8px 10px;
+      border-radius: 16px;
+      background: rgba(16, 10, 7, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+    }
+
+    .hdr-left, .hdr-right { display: flex; align-items: center; gap: 6px; }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.08;
+    }
+    .brand strong { font-size: 0.92rem; letter-spacing: 0.02em; }
+    .brand span { font-size: 0.7rem; color: var(--muted); }
+
+    button, .pill-link {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    button:active, .pill-link:active { transform: scale(0.96); }
+    button.primary {
+      background: linear-gradient(135deg, var(--cobalt), var(--cyan));
+      border-color: transparent;
+      color: #06101d;
+    }
+    button.amber {
+      background: linear-gradient(135deg, #ff8a1e, #ffb84d);
+      border-color: transparent;
+      color: #190d04;
+    }
+    button.ghost { background: transparent; }
+
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+    .status-dot.offline { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+    .status-dot.slow { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+    .dot-badge { position: relative; }
+    .dot-badge::after {
+      content: "";
+      position: absolute;
+      top: 3px; right: 3px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent-2);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+
+    .deck {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .deck-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .cover-wrap {
+      position: relative;
+      width: 240px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto 14px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 190, 110, 0.25);
+      background: linear-gradient(145deg, #3b2210, #160d08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cover-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: none;
+    }
+    .cover-wrap.has-img img { display: block; }
+    .cover-placeholder {
+      text-align: center;
+      padding: 16px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .pulse-ring {
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      border: 2px solid rgba(36, 198, 255, 0.35);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .playing .pulse-ring {
+      opacity: 1;
+      animation: sonar 1.8s infinite ease-out;
+    }
+    @keyframes sonar {
+      0% { transform: scale(0.75); opacity: 0.85; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+
+    /* Vertical 0-300% boost rail */
+    .boost-rail {
+      position: absolute;
+      right: 14px;
+      top: 76px;
+      z-index: 12;
+      background: rgba(24, 17, 13, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 58px;
+    }
+    .boost-rail span { font-size: 0.72rem; font-weight: 700; color: var(--accent); }
+    .boost-rail input[type="range"] {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      height: 140px;
+      width: 24px;
+      padding: 0;
+      accent-color: var(--accent-2);
+      cursor: pointer;
+    }
+
+    .track-meta { text-align: center; margin-bottom: 12px; }
+    .track-meta h1 { margin: 0; font-size: 1.25rem; }
+    .track-meta p { margin: 3px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+    .action-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .scrubber-row input[type="range"] { padding: 0; accent-color: var(--accent); }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      gap: 8px;
+    }
+    .transport .play-btn {
+      width: 58px; height: 58px;
+      border-radius: 50%;
+      justify-content: center;
+      font-size: 1.15rem;
+      background: linear-gradient(135deg, var(--accent), #ff5e3a);
+      color: #140903;
+      border: none;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-head h2 { margin: 0; font-size: 0.98rem; }
+
+    .lyrics-box {
+      max-height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .lyric-line {
+      padding: 7px 10px;
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .lyric-line:hover { background: rgba(255, 255, 255, 0.05); }
+    .lyric-line.active {
+      background: rgba(36, 198, 255, 0.16);
+      color: #fff;
+      font-weight: 700;
+      border-left: 3px solid var(--cyan);
+    }
+
+    .quick-picks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: #170f0b;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-row { display: flex; flex-direction: column; gap: 5px; }
+    .modal-row label { font-size: 0.78rem; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2937;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .small { font-size: 0.76rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <header>
+      <div class="hdr-left">
+        <button class="primary" id="homeBtn" title="Home (Alt+H)">Home</button>
+        <div class="brand">
+          <strong>Negative Lyrics</strong>
+          <span id="bgStatus">Studio Ready</span>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <button id="netBtn" title="Test internet connection">
+          <span class="status-dot" id="netDot"></span>
+          <span id="netLabel">Online</span>
+        </button>
+        <button id="vaultBtn">Vault</button>
+        <button id="settingsBtn" title="Settings (Ctrl+,)">⚙</button>
+      </div>
+    </header>
+
+    <div class="search-row">
+      <input id="searchInput" type="search" placeholder="Search song or artist (e.g. Mowzey Radio Enyimba)..." />
+      <button class="amber" id="searchBtn">Find</button>
+    </div>
+
+    <section class="deck" id="deckCard">
+      <div class="deck-top">
+        <button class="ghost" id="listenBtn">🎙 Listen</button>
+        <button id="getCoverBtn">✦ Get cover</button>
+        <button id="menuBtn" class="dot-badge" title="More actions">⋮</button>
+      </div>
+
+      <div class="boost-rail" id="boostRail" style="display:none;">
+        <span id="boostLabel">100%</span>
+        <input id="boostSlider" type="range" min="0" max="300" value="100" />
+        <button id="boostClose" style="padding:3px 7px;font-size:0.68rem;">✕</button>
+      </div>
+
+      <div class="cover-wrap" id="coverWrap">
+        <img id="coverImg" alt="Track cover art" />
+        <div class="cover-placeholder" id="coverPlaceholder">
+          No cover loaded.<br/>Tap <strong>Get cover</strong> or search.
+        </div>
+        <div class="pulse-ring"></div>
+      </div>
+
+      <div class="track-meta">
+        <h1 id="trackTitle">Enyimba Zomukwano</h1>
+        <p id="trackArtist">Mowzey Radio • <span id="syncBadge">Unsaved</span></p>
+      </div>
+
+      <div class="action-strip">
+        <button id="toggleLyricsBtn">Lyrics</button>
+        <button id="saveBtn">Save</button>
+        <button id="boostToggleBtn">Boost 100%</button>
+        <button id="eqBtn">Afro EQ</button>
+        <button id="dlTxtBtn">.TXT</button>
+        <button id="dlLrcBtn">.LRC</button>
+      </div>
+
+      <div class="scrubber-row">
+        <span id="curTime">0:00</span>
+        <input id="scrubber" type="range" min="0" max="220" value="0" />
+        <span id="durTime">3:40</span>
+      </div>
+
+      <div class="transport">
+        <button id="voiceBtn" title="Read-along voice">🗣 Voice</button>
+        <button id="prevLineBtn" title="Previous line">⏮</button>
+        <button class="play-btn" id="playBtn" title="Play / Pause">▶</button>
+        <button id="nextLineBtn" title="Next line">⏭</button>
+        <button id="hostBtn" title="Host online guide">☁ Host</button>
+      </div>
+    </section>
+
+    <section class="card" id="lyricsCard">
+      <div class="card-head">
+        <h2>Lyrics Studio</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a class="pill-link" id="ytLink" target="_blank" rel="noopener">YouTube</a>
+          <a class="pill-link" id="ttLink" target="_blank" rel="noopener">TikTok</a>
+          <button id="browserBtn">In Browser</button>
+          <button id="editToggleBtn">Edit</button>
+        </div>
+      </div>
+
+      <div class="quick-picks" id="quickPicks">
+        <button data-q="Mowzey Radio Enyimba Zomukwano">Enyimba Zomukwano</button>
+        <button data-q="Bob Marley Redemption Song">Redemption Song</button>
+        <button data-q="Burna Boy Last Last">Last Last</button>
+      </div>
+
+      <div class="lyrics-box" id="lyricsBox"></div>
+      <textarea id="lyricsEditor" rows="10" style="display:none;margin-top:8px;" placeholder="[00:05.00] Line one..."></textarea>
+    </section>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="card-head">
+        <h2>Settings</h2>
+        <button data-close="settingsModal">✕</button>
+      </div>
+      <div class="grid-2">
+        <div class="modal-row"><label>Title</label><input id="metaTitle" /></div>
+        <div class="modal-row"><label>Artist</label><input id="metaArtist" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="modal-row"><label>Album</label><input id="metaAlbum" /></div>
+        <div class="modal-row"><label>Duration (sec)</label><input id="metaDur" type="number" min="10" max="1200" /></div>
+      </div>
+      <div class="modal-row">
+        <label><input type="checkbox" id="bgPlayToggle" style="width:auto;" /> Background Play & MediaSession keep-alive</label>
+      </div>
+      <div class="modal-row">
+        <label>Voice Pitch (<span id="pitchVal">1.0</span>)</label>
+        <input id="pitchSlider" type="range" min="0.6" max="1.6" step="0.1" value="1.0" />
+      </div>
+      <div class="modal-row">
+        <label>Cloud Vault Endpoint / Key (optional)</label>
+        <input id="cloudKeyInput" placeholder="Paste Firebase/sync note or leave local" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="primary" id="saveSettingsBtn">Apply Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equalizer Modal -->
+  <div class="modal-backdrop" id="eqModal">
+    <div class="modal">
+      <div class="card-head">
+        <h2>Equalizer for Afro Music</h2>
+        <button data-close="eqModal">✕</button>
+      </div>
+      <div class="action-strip">
+        <button data-preset="afro">Afro Punch</button>
+        <button data-preset="dancehall">Dancehall Bass</button>
+        <button data-preset="vocal">Warm Vocal</button>
+        <button data-preset="flat">Flat</button>
+      </div>
+      <div class="grid-2">
+        <div class="modal-row"><label>Bass (dB)</label><input id="eqBass" type="range" min="-12" max="12" value="5" /></div>
+        <div class="modal-row"><label>Treble (dB)</label><input id="eqTreble" type="range" min="-12" max="12" value="3" /></div>
+      </div>
+      <p class="small">Soft limiter stays active above 100% boost to protect speakers.</p>
+    </div>
+  </div>
+
+  <!-- Vault & Batch Import Modal -->
+  <div class="modal-backdrop" id="vaultModal">
+    <div class="modal">
+      <div class="card-head">
+        <h2>Cloud Vault & Drafts</h2>
+        <button data-close="vaultModal">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="primary" id="snapshotBtn">Save Snapshot</button>
+        <label class="pill-link" style="cursor:pointer;">
+          Batch Import (.LRC/.JSON/.TXT)
+          <input id="batchInput" type="file" accept=".lrc,.json,.txt" multiple hidden />
+        </label>
+      </div>
+      <div id="vaultList" style="display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+  </div>
+
+  <!-- Cover / Host / Menu Modal -->
+  <div class="modal-backdrop" id="infoModal">
+    <div class="modal">
+      <div class="card-head">
+        <h2 id="infoTitle">Cover Art</h2>
+        <button data-close="infoModal">✕</button>
+      </div>
+      <div id="infoBody" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "negative_lyrics_vault_v1";
+    const PREFS_KEY = "negative_lyrics_prefs_v1";
+
+    const DEFAULT_TRACK = {
+      title: "Enyimba Zomukwano",
+      artist: "Mowzey Radio",
+      album: "Ugandan Classics",
+      duration: 220,
+      cover: "",
+      lyrics: [
+        "[00:04.00] Enyimba zomukwano zikuba mu mutima",
+        "[00:14.00] Nkulinda ekiro n'emisana nga tewali adduka",
+        "[00:26.00] Amaaso go ge gasanyusa omwoyo gwange",
+        "[00:38.00] Wansi w'omwezi tuli wamu mu kifo ekisookerwako",
+        "[00:52.00] Tap any line to jump straight to that moment"
+      ].join("\n")
+    };
+
+    let state = {
+      track: { ...DEFAULT_TRACK },
+      lines: [],
+      currentTime: 0,
+      playing: false,
+      voiceEnabled: false,
+      boost: 100,
+      bgPlay: true,
+      pitch: 1.0,
+      bass: 5,
+      treble: 3,
+      cloudKey: "",
+      saved: false,
+      vault: []
+    };
+
+    let timerId = null;
+    let audioCtx = null, gainNode = null, bassNode = null, trebleNode = null, limiterNode = null, keepAliveOsc = null;
+
+    const $ = (id) => document.getElementById(id);
+    const toast = (msg) => {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+    };
+
+    function fmtTime(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function parseLrc(raw) {
+      return raw.split(/\r?\n/).map((line, idx) => {
+        const m = line.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+        if (m) {
+          const t = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
+          return { time: t, text: m[3] || "♪", idx };
+        }
+        return { time: idx * 8, text: line.trim(), idx };
+      }).filter((x) => x.text.length > 0);
+    }
+
+    function renderLyrics() {
+      state.lines = parseLrc(state.track.lyrics);
+      const box = $("lyricsBox");
+      box.innerHTML = "";
+      state.lines.forEach((l, i) => {
+        const div = document.createElement("div");
+        div.className = "lyric-line";
+        div.dataset.idx = i;
+        div.textContent = l.text;
+        div.onclick = () => {
+          state.currentTime = l.time;
+          syncUI();
+          if (state.voiceEnabled) speakLine(l.text);
+        };
+        box.appendChild(div);
+      });
+      $("lyricsEditor").value = state.track.lyrics;
+      updateSocialLinks();
+    }
+
+    function updateSocialLinks() {
+      const q = encodeURIComponent(`${state.track.title} ${state.track.artist} lyrics`.trim());
+      $("ytLink").href = `https://www.youtube.com/results?search_query=${q}`;
+      $("ttLink").href = `https://www.tiktok.com/search?q=${q}`;
+    }
+
+    function syncUI() {
+      $("trackTitle").textContent = state.track.title || "Untitled";
+      $("trackArtist").innerHTML = `${state.track.artist || "Unknown Artist"} • <span id="syncBadge">${state.saved ? "Saved" : "Unsaved"}</span>`;
+      $("scrubber").max = state.track.duration || 220;
+      $("scrubber").value = state.currentTime;
+      $("curTime").textContent = fmtTime(state.currentTime);
+      $("durTime").textContent = fmtTime(state.track.duration || 220);
+      $("playBtn").textContent = state.playing ? "❚❚" : "▶";
+      $("deckCard").classList.toggle("playing", state.playing);
+      $("bgStatus").textContent = state.playing ? (state.bgPlay ? "Playing • Background ON" : "Playing") : "Studio Ready";
+
+      const wrap = $("coverWrap");
+      const img = $("coverImg");
+      if (state.track.cover) {
+        img.src = state.track.cover;
+        wrap.classList.add("has-img");
+      } else {
+        img.removeAttribute("src");
+        wrap.classList.remove("has-img");
+      }
+
+      let activeIdx = 0;
+      for (let i = 0; i < state.lines.length; i++) {
+        if (state.lines[i].time <= state.currentTime) activeIdx = i;
+      }
+      const els = $("lyricsBox").querySelectorAll(".lyric-line");
+      els.forEach((el, i) => {
+        const isAct = i === activeIdx;
+        el.classList.toggle("active", isAct);
+        if (isAct && state.playing) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
+
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: state.track.title,
+          artist: state.track.artist,
+          album: state.track.album || "Negative Lyrics Finder",
+          artwork: state.track.cover ? [{ src: state.track.cover, sizes: "512x512", type: "image/jpeg" }] : []
+        });
+      }
+    }
+
+    function ensureAudio() {
+      if (audioCtx) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = new Ctx();
+      bassNode = audioCtx.createBiquadFilter();
+      bassNode.type = "lowshelf";
+      bassNode.frequency.value = 180;
+      bassNode.gain.value = state.bass;
+
+      trebleNode = audioCtx.createBiquadFilter();
+      trebleNode.type = "highshelf";
+      trebleNode.frequency.value = 3200;
+      trebleNode.gain.value = state.treble;
+
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = state.boost / 100;
+
+      limiterNode = audioCtx.createDynamicsCompressor();
+      limiterNode.threshold.value = -6;
+      limiterNode.ratio.value = 12;
+
+      bassNode.connect(trebleNode);
+      trebleNode.connect(gainNode);
+      gainNode.connect(limiterNode);
+      limiterNode.connect(audioCtx.destination);
+    }
+
+    function setKeepAlive(active) {
+      if (!active) {
+        if (keepAliveOsc) { try { keepAliveOsc.stop(); } catch {} keepAliveOsc = null; }
+        return;
+      }
+      ensureAudio();
+      if (!audioCtx || keepAliveOsc) return;
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      const osc = audioCtx.createOscillator();
+      const silent = audioCtx.createGain();
+      silent.gain.value = 0.0001;
+      osc.frequency.value = 30;
+      osc.connect(silent);
+      silent.connect(audioCtx.destination);
+      osc.start();
+      keepAliveOsc = osc;
+    }
+
+    function speakLine(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.pitch = state.pitch;
+      window.speechSynthesis.speak(u);
+    }
+
+    function togglePlay() {
+      state.playing = !state.playing;
+      clearInterval(timerId);
+      if (state.playing) {
+        if (state.bgPlay) setKeepAlive(true);
+        let lastSpoken = -1;
+        timerId = setInterval(() => {
+          state.currentTime += 1;
+          if (state.currentTime >= (state.track.duration || 220)) {
+            state.currentTime = 0;
+            state.playing = false;
+            clearInterval(timerId);
+            setKeepAlive(false);
+          }
+          syncUI();
+          const active = $("lyricsBox").querySelector(".lyric-line.active");
+          if (state.voiceEnabled && active) {
+            const idx = Number(active.dataset.idx);
+            if (idx !== lastSpoken) {
+              lastSpoken = idx;
+              speakLine(active.textContent);
+            }
+          }
+        }, 1000);
+      } else {
+        setKeepAlive(false);
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      }
+      syncUI();
+    }
+
+    async function fetchJsonWithTimeout(url, ms = 7000) {
+      const ctrl = new AbortController();
+      const id = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(id);
+      }
+    }
+
+    async function searchLyrics(queryText) {
+      const q = (queryText || $("searchInput").value || "").trim();
+      if (!q) return toast("Type a song or artist first");
+      toast("Searching lyrics & cover...");
+      const parts = q.split(/\s+/);
+      const artistGuess = parts.slice(0, 2).join(" ");
+      const titleGuess = parts.slice(2).join(" ") || q;
+
+      try {
+        const hits = await fetchJsonWithTimeout(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
+        if (Array.isArray(hits) && hits.length) {
+          const top = hits[0];
+          state.track.title = top.trackName || q;
+          state.track.artist = top.artistName || artistGuess;
+          state.track.album = top.albumName || "";
+          state.track.duration = top.duration || 210;
+          state.track.lyrics = top.syncedLyrics || top.plainLyrics || state.track.lyrics;
+          state.currentTime = 0;
+          state.saved = false;
+          renderLyrics();
+          fetchCoverArt(`${state.track.artist} ${state.track.title}`);
+          syncUI();
+          toast("Lyrics loaded from LRCLIB");
+          return;
+        }
+      } catch {}
+
+      try {
+        const ovh = await fetchJsonWithTimeout(`https://api.lyrics.ovh/v1/${encodeURIComponent(artistGuess)}/${encodeURIComponent(titleGuess)}`);
+        if (ovh && ovh.lyrics) {
+          state.track.title = titleGuess;
+          state.track.artist = artistGuess;
+          state.track.lyrics = ovh.lyrics;
+          state.currentTime = 0;
+          state.saved = false;
+          renderLyrics();
+          fetchCoverArt(q);
+          syncUI();
+          toast("Lyrics loaded from fallback");
+          return;
+        }
+      } catch {}
+
+      toast("No online match — edit or import lyrics");
+    }
+
+    async function fetchCoverArt(term) {
+      try {
+        const data = await fetchJsonWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=1`);
+        const art = data?.results?.[0]?.artworkUrl100;
+        if (art) {
+          state.track.cover = art.replace("100x100bb", "600x600bb");
+          syncUI();
+        }
+      } catch {}
+    }
+
+    function openModal(id) { $(id).classList.add("open"); }
+    function closeModal(id) { $(id).classList.remove("open"); }
+
+    function saveCurrentToVault(labelPrefix = "Saved") {
+      const entry = {
+        id: Date.now(),
+        title: state.track.title,
+        artist: state.track.artist,
+        album: state.track.album,
+        duration: state.track.duration,
+        cover: state.track.cover,
+        lyrics: state.track.lyrics,
+        tag: labelPrefix
+      };
+      state.vault.unshift(entry);
+      state.vault = state.vault.slice(0, 60);
+      state.saved = true;
+      persist();
+      renderVault();
+      syncUI();
+      toast(`${labelPrefix} to Vault`);
+    }
+
+    function renderVault() {
+      const list = $("vaultList");
+      list.innerHTML = "";
+      if (!state.vault.length) {
+        list.innerHTML = `<p class="small">No saved tracks or snapshots yet.</p>`;
+        return;
+      }
+      state.vault.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "saved-item";
+        row.innerHTML = `<div><strong>${item.title}</strong><div class="small">${item.artist} • ${item.tag || "Vault"}</div></div>`;
+        const loadBtn = document.createElement("button");
+        loadBtn.textContent = "Load";
+        loadBtn.onclick = () => {
+          state.track = { ...item };
+          state.currentTime = 0;
+          state.saved = true;
+          renderLyrics();
+          syncUI();
+          closeModal("vaultModal");
+          toast("Loaded from Vault");
+        };
+        row.appendChild(loadBtn);
+        list.appendChild(row);
+      });
+    }
+
+    function downloadFile(name, content) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.vault));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        boost: state.boost, bgPlay: state.bgPlay, pitch: state.pitch,
+        bass: state.bass, treble: state.treble, cloudKey: state.cloudKey
+      }));
+    }
+
+    function checkNetwork() {
+      const dot = $("netDot"), lbl = $("netLabel");
+      if (!navigator.onLine) {
+        dot.className = "status-dot offline";
+        lbl.textContent = "Offline";
+        toast("Device is offline");
+        return;
+      }
+      const t0 = performance.now();
+      fetch("https://lrclib.net/api/search?q=test", { mode: "cors" }).then(() => {
+        const ms = performance.now() - t0;
+        dot.className = ms > 2500 ? "status-dot slow" : "status-dot";
+        lbl.textContent = ms > 2500 ? "Slow" : "Online";
+        toast(`Connection OK (${Math.round(ms)}ms)`);
+      }).catch(() => {
+        dot.className = "status-dot slow";
+        lbl.textContent = "Limited";
+        toast("Limited/blocked API response");
+      });
+    }
+
+    // Wire events
+    $("homeBtn").onclick = () => {
+      document.querySelectorAll(".modal-backdrop").forEach((m) => m.classList.remove("open"));
+      $("boostRail").style.display = "none";
+      $("lyricsCard").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      toast("Returned to Home Studio");
+    };
+    $("searchBtn").onclick = () => searchLyrics();
+    $("searchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") searchLyrics(); });
+    $("quickPicks").querySelectorAll("button").forEach((b) => {
+      b.onclick = () => { $("searchInput").value = b.dataset.q; searchLyrics(b.dataset.q); };
+    });
+
+    $("playBtn").onclick = togglePlay;
+    $("prevLineBtn").onclick = () => {
+      const idx = Math.max(0, state.lines.findIndex((l) => l.time > state.currentTime) - 2);
+      state.currentTime = state.lines[idx]?.time || 0;
+      syncUI();
+    };
+    $("nextLineBtn").onclick = () => {
+      const next = state.lines.find((l) => l.time > state.currentTime + 0.5);
+      if (next) { state.currentTime = next.time; syncUI(); }
+    };
+    $("scrubber").oninput = (e) => { state.currentTime = Number(e.target.value); syncUI(); };
+
+    $("voiceBtn").onclick = () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      $("voiceBtn").classList.toggle("primary", state.voiceEnabled);
+      toast(state.voiceEnabled ? "Voice read-along ON" : "Voice read-along OFF");
+    };
+
+    $("toggleLyricsBtn").onclick = () => {
+      const c = $("lyricsCard");
+      c.style.display = c.style.display === "none" ? "block" : "none";
+    };
+    $("editToggleBtn").onclick = () => {
+      const ed = $("lyricsEditor"), box = $("lyricsBox");
+      const editing = ed.style.display === "none";
+      ed.style.display = editing ? "block" : "none";
+      box.style.display = editing ? "none" : "flex";
+      if (!editing) {
+        state.track.lyrics = ed.value;
+        state.saved = false;
+        renderLyrics();
+        syncUI();
+      }
+    };
+
+    $("saveBtn").onclick = () => saveCurrentToVault("Saved");
+    $("snapshotBtn").onclick = () => saveCurrentToVault("Snapshot");
+    $("dlTxtBtn").onclick = () => downloadFile(`${state.track.title || "lyrics"}.txt`, state.track.lyrics);
+    $("dlLrcBtn").onclick = () => downloadFile(`${state.track.title || "lyrics"}.lrc`, state.track.lyrics);
+
+    $("boostToggleBtn").onclick = () => {
+      const r = $("boostRail");
+      r.style.display = r.style.display === "none" ? "flex" : "none";
+    };
+    $("boostClose").onclick = () => { $("boostRail").style.display = "none"; };
+    $("boostSlider").oninput = (e) => {
+      ensureAudio();
+      state.boost = Number(e.target.value);
+      $("boostLabel").textContent = `${state.boost}%`;
+      $("boostToggleBtn").textContent = `Boost ${state.boost}%`;
+      if (gainNode && audioCtx) gainNode.gain.setTargetAtTime(state.boost / 100, audioCtx.currentTime, 0.03);
+      persist();
+    };
+
+    $("eqBtn").onclick = () => openModal("eqModal");
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.onclick = () => {
+        const p = btn.dataset.preset;
+        const map = { afro: [6, 4], dancehall: [10, 2], vocal: [1, 6], flat: [0, 0] };
+        [state.bass, state.treble] = map[p] || [0, 0];
+        $("eqBass").value = state.bass;
+        $("eqTreble").value = state.treble;
+        if (bassNode && audioCtx) bassNode.gain.value = state.bass;
+        if (trebleNode && audioCtx) trebleNode.gain.value = state.treble;
+        persist();
+        toast(`EQ: ${btn.textContent}`);
+      };
+    });
+    $("eqBass").oninput = (e) => { state.bass = Number(e.target.value); if (bassNode) bassNode.gain.value = state.bass; persist(); };
+    $("eqTreble").oninput = (e) => { state.treble = Number(e.target.value); if (trebleNode) trebleNode.gain.value = state.treble; persist(); };
+
+    $("settingsBtn").onclick = () => {
+      $("metaTitle").value = state.track.title;
+      $("metaArtist").value = state.track.artist;
+      $("metaAlbum").value = state.track.album || "";
+      $("metaDur").value = state.track.duration || 220;
+      $("bgPlayToggle").checked = state.bgPlay;
+      $("pitchSlider").value = state.pitch;
+      $("pitchVal").textContent = state.pitch;
+      $("cloudKeyInput").value = state.cloudKey || "";
+      openModal("settingsModal");
+    };
+    $("pitchSlider").oninput = (e) => { state.pitch = Number(e.target.value); $("pitchVal").textContent = state.pitch; };
+    $("saveSettingsBtn").onclick = () => {
+      state.track.title = $("metaTitle").value.trim() || state.track.title;
+      state.track.artist = $("metaArtist").value.trim() || state.track.artist;
+      state.track.album = $("metaAlbum").value.trim();
+      state.track.duration = Number($("metaDur").value) || 220;
+      state.bgPlay = $("bgPlayToggle").checked;
+      state.cloudKey = $("cloudKeyInput").value.trim();
+      if (!state.bgPlay) setKeepAlive(false);
+      persist();
+      renderLyrics();
+      syncUI();
+      closeModal("settingsModal");
+      toast("Settings applied");
+    };
+
+    $("vaultBtn").onclick = () => { renderVault(); openModal("vaultModal"); };
+    $("batchInput").onchange = async (e) => {
+      const files = Array.from(e.target.files || []);
+      let added = 0;
+      for (const f of files) {
+        const text = await f.text();
+        if (f.name.endsWith(".json")) {
+          try {
+            const arr = JSON.parse(text);
+            const items = Array.isArray(arr) ? arr : [arr];
+            for (const it of items) {
+              if (it?.lyrics) {
+                state.vault.unshift({ id: Date.now() + added++, title: it.title || f.name, artist: it.artist || "Imported", lyrics: it.lyrics, tag: "Batch JSON" });
+              }
+            }
+          } catch {}
+        } else {
+          state.vault.unshift({ id: Date.now() + added++, title: f.name.replace(/\.(lrc|txt)$/i, ""), artist: "Batch Import", lyrics: text, tag: "Batch File" });
+        }
+      }
+      persist();
+      renderVault();
+      toast(`Imported ${added} item(s)`);
+    };
+
+    $("getCoverBtn").onclick = () => {
+      $("infoTitle").textContent = "Cover Art";
+      $("infoBody").innerHTML = `
+        <p class="small">Fetch artwork from iTunes or paste an image URL/data URI.</p>
+        <input id="coverUrlInput" placeholder="https://... or paste image URL" value="${state.track.cover || ""}" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="primary" id="fetchArtNow">Fetch iTunes Cover</button>
+          <button class="amber" id="applyArtNow">Use URL</button>
+        </div>
+      `;
+      openModal("infoModal");
+      $("fetchArtNow").onclick = async () => {
+        await fetchCoverArt(`${state.track.artist} ${state.track.title}`);
+        closeModal("infoModal");
+      };
+      $("applyArtNow").onclick = () => {
+        state.track.cover = $("coverUrlInput").value.trim();
+        syncUI();
+        closeModal("infoModal");
+      };
+    };
+
+    $("hostBtn").onclick = () => {
+      $("infoTitle").textContent = "Host Online";
+      $("infoBody").innerHTML = `
+        <p class="small">Put this <code>index.html</code> inside <code>negative-lyrics-finder/</code> and deploy over HTTPS:</p>
+        <div class="saved-item"><code>npx vercel --prod</code></div>
+        <div class="saved-item"><code>netlify deploy --prod --dir=.</code></div>
+        <p class="small">Or drag the folder into Netlify Drop / upload to GitHub Pages.</p>
+      `;
+      openModal("infoModal");
+    };
+
+    $("menuBtn").onclick = () => {
+      $("infoTitle").textContent = "More Actions";
+      $("infoBody").innerHTML = `
+        <button id="mVault">Open Cloud Vault & Batch Import</button>
+        <button id="mHost">Host Online Commands</button>
+        <button id="mReset">Reset to Default Track</button>
+      `;
+      openModal("infoModal");
+      $("mVault").onclick = () => { closeModal("infoModal"); renderVault(); openModal("vaultModal"); };
+      $("mHost").onclick = () => { closeModal("infoModal"); $("hostBtn").click(); };
+      $("mReset").onclick = () => {
+        state.track = { ...DEFAULT_TRACK };
+        state.currentTime = 0;
+        renderLyrics(); syncUI(); closeModal("infoModal");
+      };
+    };
+
+    $("listenBtn").onclick = async () => {
+      if (!navigator.mediaDevices?.getUserMedia) return toast("Mic API unavailable in this browser");
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        toast("Listening for 4s... type artist/title to match");
+        setTimeout(() => stream
